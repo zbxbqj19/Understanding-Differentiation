@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>미적분 개념 탐색기 — 극한과 미분</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface2: #ffffff;
+  --border: #7489ad;
+  --gold: #f0b429;
+  --gold-dim: #b8862a;
+  --cyan: #38bdf8;
+  --cyan-dim: #1a6a8a;
+  --red: #f87171;
+  --green: #34d399;
+  --purple: #a78bfa;
+  --text: #0a0e1a;
+  --text-dim: #73889f;
+  --text-mid: #94a3b8;
+  --dot: #6366f1;
+  --dot-last: #f43f5e;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans KR', sans-serif;
+  font-weight: 300;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── SCROLL NAV ─── */
+.scroll-nav {
+  position: fixed;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.nav-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+}
+.nav-dot.active { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+.nav-dot:hover { border-color: var(--text-mid); }
+.nav-dot .nav-tooltip {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.nav-dot:hover .nav-tooltip { opacity: 1; }
+
+/* ─── SECTION WRAPPER ─── */
+.section {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  padding: 60px 24px 80px;
+}
+.section-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* ─── SECTION DIVIDER ─── */
+.section-divider {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  overflow: hidden;
+}
+.section-divider::before, .section-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border));
+}
+.section-divider::after {
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+.divider-label {
+  margin: 0 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.divider-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  animation: bounce 2s infinite;
+}
+.divider-arrow span {
+  display: block;
+  width: 10px; height: 10px;
+  border-right: 2px solid var(--gold);
+  border-bottom: 2px solid var(--gold);
+  transform: rotate(45deg);
+  opacity: 0.6;
+}
+.divider-arrow span:nth-child(2) { opacity: 0.8; margin-top: -5px; }
+.divider-arrow span:nth-child(3) { opacity: 1; margin-top: -5px; }
+@keyframes bounce {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+.divider-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ─── SHARED HEADER ─── */
+header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+.header-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  letter-spacing: 0.25em;
+  color: var(--cyan);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+header h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(26px, 4.5vw, 44px);
+  font-weight: 400;
+  line-height: 1.2;
+}
+header h1 span { color: var(--gold); font-style: italic; }
+.header-sub {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+
+/* ─── PANEL ─── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.panel-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+
+.main-grid {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 780px) { .main-grid { grid-template-columns: 1fr; } }
+
+/* ─── FORMULA DISPLAY ─── */
+.formula-display {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+  margin-bottom: 24px;
+}
+.formula-display .fn-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+.formula-rendered {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+}
+.formula-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.formula-num, .formula-den {
+  font-size: 18px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.formula-bar {
+  width: 100%; height: 1.5px;
+  background: var(--text);
+  min-width: 60px;
+}
+.formula-coeff { color: var(--cyan); font-style: italic; }
+.formula-var { color: var(--gold); font-style: italic; }
+.formula-const { font-style: italic; }
+
+.coeff-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.input-group label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-mid);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.coeff-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px; height: 20px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+}
+.badge-a { background: rgba(56,189,248,0.15); color: var(--cyan); }
+.badge-b { background: rgba(56,189,248,0.1); color: var(--cyan); }
+.badge-c { background: rgba(240,180,41,0.15); color: var(--gold); }
+.badge-d { background: rgba(240,180,41,0.1); color: var(--gold); }
+
+.input-group input[type="number"] {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 18px;
+  padding: 10px 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  width: 100%;
+  -moz-appearance: textfield;
+}
+.input-group input[type="number"]::-webkit-inner-spin-button { display: none; }
+.input-group input[type="number"]:focus {
+  border-color: var(--cyan-dim);
+  box-shadow: 0 0 0 3px rgba(56,189,248,0.08);
+}
+
+hr.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 20px 0;
+}
+
+.slider-section { margin-bottom: 20px; }
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.slider-header span:first-child {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.slider-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--cyan);
+  background: rgba(56,189,248,0.08);
+  padding: 2px 10px;
+  border-radius: 6px;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--border);
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--dot-last);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 8px rgba(244,63,94,0.5);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+input[type="range"]::-moz-range-thumb {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--dot-last);
+  border: 2px solid var(--bg);
+  cursor: pointer;
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  text-align: center;
+}
+.stat-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.stat-val { font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 600; }
+.stat-val.current { color: var(--dot-last); }
+.stat-val.limit { color: var(--gold); }
+
+.error-msg {
+  display: none;
+  background: rgba(248,113,113,0.1);
+  border: 1px solid rgba(248,113,113,0.3);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--red);
+  margin-top: 12px;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+}
+.error-msg.show { display: block; }
+
+.chart-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+}
+.chart-panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+}
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.chart-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  font-weight: 400;
+}
+.chart-title span { color: var(--cyan); font-style: italic; }
+
+.legend {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-mid);
+  font-family: 'JetBrains Mono', monospace;
+}
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+.legend-line { width: 24px; height: 2px; border-bottom: 2px dashed var(--gold); }
+.legend-dot-last { background: var(--dot-last); }
+.legend-dot-seq { background: var(--dot); }
+
+.conv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.conv-badge.converges {
+  background: rgba(99,102,241,0.15);
+  border: 1px solid rgba(99,102,241,0.4);
+  color: #a5b4fc;
+}
+.conv-badge.diverges {
+  background: rgba(248,113,113,0.1);
+  border: 1px solid rgba(248,113,113,0.3);
+  color: var(--red);
+}
+.conv-badge::before {
+  content: '';
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.info-strip {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.info-chip {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.info-chip-label {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.info-chip-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--text-mid);
+}
+
+/* ═══════════════════════════════════════
+   SECTION 2 — DERIVATIVE
+═══════════════════════════════════════ */
+.section-2 header .header-label { color: var(--purple); }
+.section-2 .panel::before {
+  background: linear-gradient(90deg, transparent, var(--purple), transparent);
+}
+.section-2 .chart-panel::before {
+  background: linear-gradient(90deg, transparent, var(--green), transparent);
+}
+
+/* Deriv slider custom color */
+.deriv-range::-webkit-slider-thumb {
+  background: var(--green) !important;
+  box-shadow: 0 0 8px rgba(52,211,153,0.6) !important;
+}
+.deriv-range::-moz-range-thumb {
+  background: var(--green) !important;
+}
+.slider-val-green {
+  color: var(--green) !important;
+  background: rgba(52,211,153,0.1) !important;
+}
+
+.fn-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.fn-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-mid);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  padding: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.fn-btn:hover { border-color: var(--purple); color: var(--purple); }
+.fn-btn.active {
+  background: rgba(167,139,250,0.15);
+  border-color: var(--purple);
+  color: var(--purple);
+  box-shadow: 0 0 12px rgba(167,139,250,0.15);
+}
+
+/* Deriv formula box */
+.deriv-formula {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+.deriv-formula-main {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px;
+  color: var(--text-mid);
+  margin-bottom: 8px;
+  line-height: 1.8;
+}
+.deriv-formula-result {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--green);
+  transition: all 0.3s;
+}
+.deriv-formula-result.animating {
+  animation: glow 0.4s ease;
+}
+@keyframes glow {
+  0% { text-shadow: none; }
+  50% { text-shadow: 0 0 20px var(--green); }
+  100% { text-shadow: none; }
+}
+
+.deriv-stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.deriv-stat {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+}
+.deriv-stat-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.deriv-stat-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  font-weight: 600;
+}
+.val-p { color: var(--cyan); }
+.val-q { color: var(--purple); }
+.val-slope-sec { color: var(--gold); }
+.val-slope-tan { color: var(--green); }
+
+/* Canvas container */
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  background: #bdc3cf;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+canvas#deriv-canvas {
+  display: block;
+  width: 100%;
+}
+
+/* h→0 indicator */
+.h-indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.h-bar-track {
+  flex: 1;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.h-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green), var(--gold));
+  border-radius: 3px;
+  transition: width 0.1s;
+}
+.h-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.h-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gold);
+  min-width: 70px;
+  text-align: right;
+}
+
+/* Tangent insight */
+.insight-box {
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: rgba(52,211,153,0.06);
+  border: 1px solid rgba(52,211,153,0.2);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text-mid);
+  line-height: 1.7;
+  transition: all 0.3s;
+}
+.insight-box.near-zero {
+  background: rgba(52,211,153,0.12);
+  border-color: rgba(52,211,153,0.45);
+  color: var(--text);
+}
+.insight-box strong { color: var(--green); }
+</style>
+</head>
+<body>
+
+<!-- Scroll nav -->
+<nav class="scroll-nav">
+  <div class="nav-dot active" onclick="window.scrollTo({top:0, behavior:'smooth'})" id="dot-1">
+    <span class="nav-tooltip">극한 시각화</span>
+  </div>
+  <div class="nav-dot" onclick="document.getElementById('section-deriv').scrollIntoView({behavior:'smooth'})" id="dot-2">
+    <span class="nav-tooltip">미분 시각화</span>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════
+     SECTION 1: SEQUENCE LIMIT
+══════════════════════════════════ -->
+<section class="section" id="section-limit">
+<div class="section-inner">
+  <header>
+    <div class="header-label">Step 01 — 극한의 이해</div>
+    <h1>유리 수열의 <span>극한</span> 시각화</h1>
+    <p class="header-sub">계수 a, b, c, d를 조절하며 수열의 수렴 양상을 관찰하세요</p>
+  </header>
+
+  <div class="main-grid">
+    <div class="panel">
+      <div class="panel-title">// 수열 정의</div>
+      <div class="formula-display">
+        <div class="fn-label">a<sub>n</sub> =</div>
+        <div class="formula-rendered">
+          <div class="formula-frac">
+            <div class="formula-num" id="fml-num"></div>
+            <div class="formula-bar"></div>
+            <div class="formula-den" id="fml-den"></div>
+          </div>
+        </div>
+      </div>
+      <div class="coeff-grid">
+        <div class="input-group">
+          <label><span class="coeff-badge badge-a">a</span> 분자 n 계수</label>
+          <input type="number" id="inp-a" value="4" step="1">
+        </div>
+        <div class="input-group">
+          <label><span class="coeff-badge badge-b">b</span> 분자 상수</label>
+          <input type="number" id="inp-b" value="7" step="1">
+        </div>
+        <div class="input-group">
+          <label><span class="coeff-badge badge-c">c</span> 분모 n 계수</label>
+          <input type="number" id="inp-c" value="2" step="1">
+        </div>
+        <div class="input-group">
+          <label><span class="coeff-badge badge-d">d</span> 분모 상수</label>
+          <input type="number" id="inp-d" value="3" step="1">
+        </div>
+      </div>
+      <div class="error-msg" id="error-msg">c ≠ 0 이어야 합니다</div>
+      <hr class="divider">
+      <div class="slider-section">
+        <div class="slider-header">
+          <span>항 수 N</span>
+          <span class="slider-val" id="n-display">50</span>
+        </div>
+        <input type="range" id="slider-n" min="1" max="200" value="50">
+      </div>
+      <hr class="divider">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">a<sub>N</sub> 값</div>
+          <div class="stat-val current" id="stat-an">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">극한값 L</div>
+          <div class="stat-val limit" id="stat-lim">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-panel">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">수열 <span>a<sub>n</sub></span> 의 그래프</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+          <div id="conv-badge" class="conv-badge converges">수렴</div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot legend-dot-seq"></div>수열 aₙ</div>
+            <div class="legend-item"><div class="legend-dot legend-dot-last"></div>N번째 항</div>
+            <div class="legend-item"><div class="legend-line"></div>극한값 L</div>
+          </div>
+        </div>
+      </div>
+      <canvas id="seq-chart"></canvas>
+      <div class="info-strip">
+        <div class="info-chip">
+          <div class="info-chip-label">|a<sub>N</sub> − L|</div>
+          <div class="info-chip-val" id="info-err">—</div>
+        </div>
+        <div class="info-chip">
+          <div class="info-chip-label">극한 형태</div>
+          <div class="info-chip-val" id="info-form">a/c</div>
+        </div>
+        <div class="info-chip">
+          <div class="info-chip-label">수렴 속도</div>
+          <div class="info-chip-val" id="info-speed">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- Divider -->
+<div class="section-divider" style="padding:40px 24px;">
+  <div class="divider-label">
+    <div class="divider-text">극한을 이해했다면 → 미분으로</div>
+    <div class="divider-arrow"><span></span><span></span><span></span></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SECTION 2: DERIVATIVE
+══════════════════════════════════ -->
+<section class="section section-2" id="section-deriv">
+<div class="section-inner">
+  <header>
+    <div class="header-label">Step 02 — 미분의 이해</div>
+    <h1>두 점이 만날 때 <span>미분계수</span></h1>
+    <p class="header-sub">점 Q를 P에 가까이 옮기며 할선의 기울기가 접선이 되는 순간을 관찰하세요</p>
+  </header>
+
+  <div class="main-grid">
+    <!-- Left: controls -->
+    <div class="panel">
+      <div class="panel-title">// 함수 선택</div>
+
+      <div class="fn-selector">
+        <button class="fn-btn active" data-fn="x2">f(x) = x²</button>
+        <button class="fn-btn" data-fn="x3">f(x) = x³</button>
+        <button class="fn-btn" data-fn="sinx">f(x) = sin x</button>
+        <button class="fn-btn" data-fn="ex">f(x) = eˣ</button>
+      </div>
+
+      <!-- Difference quotient formula -->
+      <div class="deriv-formula">
+        <div class="deriv-formula-main">
+          <span style="color:var(--text-dim)">기울기 =</span>
+          <span style="color:var(--gold)"> f(a+h) − f(a) </span><br>
+          <span style="display:inline-block;width:120px;height:1px;background:var(--text-mid);vertical-align:middle;margin:0 4px;"></span><br>
+          <span style="color:var(--gold)">h</span>
+        </div>
+        <div class="deriv-formula-main" style="margin-top:4px;">
+          <span style="color:var(--text-dim)">h → 0 이면</span>
+        </div>
+        <div class="deriv-formula-result" id="deriv-result-formula">f'(a) = 2a</div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- a slider -->
+      <div class="slider-section">
+        <div class="slider-header">
+          <span>고정점 a</span>
+          <span class="slider-val" id="a-display">1.0</span>
+        </div>
+        <input type="range" id="slider-a" min="-3" max="3" step="0.1" value="1" style="--thumb-color:var(--cyan)">
+      </div>
+
+      <!-- h slider -->
+      <div class="slider-section">
+        <div class="slider-header">
+          <span>간격 h (→ 0)</span>
+          <span class="slider-val slider-val-green" id="h-display">2.0</span>
+        </div>
+        <input type="range" id="slider-h" class="deriv-range" min="-4" max="4" step="0.01" value="2">
+      </div>
+
+      <hr class="divider">
+
+      <!-- Stats -->
+      <div class="deriv-stat-grid">
+        <div class="deriv-stat">
+          <div class="deriv-stat-label">P = (a, f(a))</div>
+          <div class="deriv-stat-val val-p" id="stat-p">—</div>
+        </div>
+        <div class="deriv-stat">
+          <div class="deriv-stat-label">Q = (a+h, f(a+h))</div>
+          <div class="deriv-stat-val val-q" id="stat-q">—</div>
+        </div>
+        <div class="deriv-stat">
+          <div class="deriv-stat-label">할선 기울기</div>
+          <div class="deriv-stat-val val-slope-sec" id="stat-secant">—</div>
+        </div>
+        <div class="deriv-stat">
+          <div class="deriv-stat-label">미분계수 f'(a)</div>
+          <div class="deriv-stat-val val-slope-tan" id="stat-deriv">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: canvas -->
+    <div class="chart-panel">
+      <div class="chart-header">
+        <div class="chart-title">도함수와 <span>접선</span></div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div>곡선 f(x)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div>할선 PQ</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>접선 (h→0)</div>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="deriv-canvas" height="420" ></canvas>
+      </div>
+
+      <!-- h proximity bar -->
+      <div class="h-indicator">
+        <span class="h-label">|h| →</span>
+        <div class="h-bar-track">
+          <div class="h-bar-fill" id="h-bar" style="width:50%"></div>
+        </div>
+        <span class="h-val" id="h-abs-val">2.000</span>
+      </div>
+
+      <div class="insight-box" id="insight-box">
+        슬라이더로 <strong>h를 0에 가깝게</strong> 움직여 보세요.<br>
+        할선(두 점을 잇는 직선)의 기울기가 점점 <strong>접선의 기울기</strong>로 수렴합니다.
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<script>
+// ═══════════════════════════════════════
+//  SECTION 1 — SEQUENCE LIMIT
+// ═══════════════════════════════════════
+let A=4, B=7, C=2, D=3, seqN=50;
+let seqChart = null;
+
+function updateFormulaDisplay() {
+  const fmtPart = (coeff, isN) => {
+    let html = '';
+    if (coeff === 0) return '';
+    if (isN) {
+      const c = coeff === 1 ? '' : coeff === -1 ? '−' : `${coeff}`;
+      html = `<span class="formula-coeff">${c}</span><span class="formula-var">n</span>`;
+    } else {
+      html = `<span class="formula-const">${Math.abs(coeff)}</span>`;
+    }
+    return html;
+  };
+
+  let numHtml = '';
+  if (A !== 0) numHtml += fmtPart(A, true);
+  if (B !== 0) {
+    const sign = B > 0 ? ' <span style="color:var(--text-dim)">+</span> ' : ' <span style="color:var(--text-dim)">−</span> ';
+    numHtml += (numHtml ? sign : (B < 0 ? '−' : '')) + `<span class="formula-const">${Math.abs(B)}</span>`;
+  }
+  if (!numHtml) numHtml = '<span class="formula-const">0</span>';
+
+  let denHtml = '';
+  if (C !== 0) denHtml += fmtPart(C, true);
+  if (D !== 0) {
+    const sign = D > 0 ? ' <span style="color:var(--text-dim)">+</span> ' : ' <span style="color:var(--text-dim)">−</span> ';
+    denHtml += (denHtml ? sign : (D < 0 ? '−' : '')) + `<span class="formula-const">${Math.abs(D)}</span>`;
+  }
+  if (!denHtml) denHtml = '<span class="formula-const">0</span>';
+
+  document.getElementById('fml-num').innerHTML = numHtml;
+  document.getElementById('fml-den').innerHTML = denHtml;
+}
+
+function seqVal(n) {
+  const den = C * n + D;
+  return den === 0 ? null : (A * n + B) / den;
+}
+function limitVal() { return C === 0 ? null : A / C; }
+
+function updateSeqStats() {
+  const an = seqVal(seqN);
+  const L = limitVal();
+  document.getElementById('stat-an').textContent = an !== null ? an.toFixed(5) : '정의불가';
+  document.getElementById('stat-lim').textContent = L !== null ? (Number.isInteger(L) ? L : L.toFixed(4)) : '∞';
+  document.getElementById('n-display').textContent = seqN;
+
+  if (L !== null && an !== null) {
+    const err = Math.abs(an - L);
+    document.getElementById('info-err').textContent = err < 1e-10 ? '≈ 0' : err.toExponential(3);
+    document.getElementById('info-form').textContent = `${A}/${C}`;
+    document.getElementById('info-speed').textContent = err < 0.001 ? '빠름' : err < 0.01 ? '보통' : '느림';
+    const badge = document.getElementById('conv-badge');
+    badge.className = 'conv-badge converges';
+    badge.textContent = '수렴';
+  } else {
+    document.getElementById('info-err').textContent = '—';
+    document.getElementById('info-form').textContent = 'c=0 → ∞';
+    document.getElementById('info-speed').textContent = '발산';
+    const badge = document.getElementById('conv-badge');
+    badge.className = 'conv-badge diverges';
+    badge.textContent = '발산';
+  }
+  document.getElementById('error-msg').classList.toggle('show', C === 0);
+}
+
+function updateSeqChart() {
+  const L = limitVal();
+  const ns = [], xyData = [], colors = [], radii = [];
+  for (let i = 1; i <= seqN; i++) {
+    const v = seqVal(i);
+    if (v !== null) {
+      ns.push(i); xyData.push({ x: i, y: v });
+      const isLast = (i === seqN);
+      colors.push(isLast ? 'rgba(244,63,94,1)' : `rgba(99,102,241,${0.3 + 0.5 * (i / seqN)})`);
+      radii.push(isLast ? 8 : 4);
+    }
+  }
+
+  let yMin = Math.min(...xyData.map(d => d.y));
+  let yMax = Math.max(...xyData.map(d => d.y));
+  if (L !== null) { yMin = Math.min(yMin, L); yMax = Math.max(yMax, L); }
+  const yPad = Math.max((yMax - yMin) * 0.25, 0.5);
+
+  const datasets = [{
+    data: xyData,
+    pointBackgroundColor: colors,
+    pointBorderColor: colors,
+    pointRadius: radii,
+    pointHoverRadius: 9,
+    showLine: false,
+  }];
+  if (L !== null) {
+    datasets.push({
+      data: ns.map(n => ({ x: n, y: L })),
+      pointRadius: 0, showLine: true,
+      borderColor: 'rgba(240,180,41,0.55)',
+      borderWidth: 2, borderDash: [8, 5], tension: 0,
+    });
+  }
+
+  if (!seqChart) {
+    const ctx = document.getElementById('seq-chart').getContext('2d');
+    seqChart = new Chart(ctx, {
+      type: 'scatter',
+      data: { datasets },
+      options: {
+        responsive: true, maintainAspectRatio: true, aspectRatio: 1.85,
+        animation: { duration: 200 },
+        plugins: { legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1a2235', borderColor: '#1e2d45', borderWidth: 1,
+            titleFont: { family: 'JetBrains Mono', size: 11 },
+            bodyFont: { family: 'JetBrains Mono', size: 12 },
+            callbacks: {
+              title: ctx => `n = ${ctx[0].raw.x}`,
+              label: ctx => ` aₙ = ${Number(ctx.raw.y).toFixed(6)}`
+            }
+          }
+        },
+        scales: {
+          x: { type: 'linear', min: 0,
+            title: { display: true, text: 'n', color: '#64748b', font: { family: 'Playfair Display', style: 'italic', size: 14 } },
+            grid: { color: 'rgba(30,45,69,0.8)' },
+            ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 11 }, maxTicksLimit: 10 },
+            border: { color: '#1e2d45' }
+          },
+          y: { min: yMin - yPad, max: yMax + yPad,
+            title: { display: true, text: 'aₙ', color: '#64748b', font: { family: 'Playfair Display', style: 'italic', size: 14 } },
+            grid: { color: 'rgba(30,45,69,0.8)' },
+            ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 11 }, maxTicksLimit: 8 },
+            border: { color: '#1e2d45' }
+          }
+        }
+      }
+    });
+  } else {
+    seqChart.data.datasets = datasets;
+    seqChart.options.scales.y.min = yMin - yPad;
+    seqChart.options.scales.y.max = yMax + yPad;
+    seqChart.update('none');
+  }
+}
+
+function updateSeq() {
+  updateFormulaDisplay();
+  updateSeqStats();
+  updateSeqChart();
+}
+
+document.getElementById('inp-a').addEventListener('input', e => { A = parseFloat(e.target.value) || 0; updateSeq(); });
+document.getElementById('inp-b').addEventListener('input', e => { B = parseFloat(e.target.value) || 0; updateSeq(); });
+document.getElementById('inp-c').addEventListener('input', e => { C = parseFloat(e.target.value) || 0; updateSeq(); });
+document.getElementById('inp-d').addEventListener('input', e => { D = parseFloat(e.target.value) || 0; updateSeq(); });
+document.getElementById('slider-n').addEventListener('input', e => { seqN = parseInt(e.target.value); updateSeq(); });
+
+
+// ═══════════════════════════════════════
+//  SECTION 2 — DERIVATIVE
+// ═══════════════════════════════════════
+const FN_DEFS = {
+  x2: {
+    label: 'f(x) = x²',
+    f: x => x * x,
+    df: x => 2 * x,
+    dfStr: a => `f'(a) = 2·${a.toFixed(2)} = ${(2*a).toFixed(4)}`,
+    xRange: [-3.5, 3.5], yRange: [-1, 13]
+  },
+  x3: {
+    label: 'f(x) = x³',
+    f: x => x * x * x,
+    df: x => 3 * x * x,
+    dfStr: a => `f'(a) = 3·${a.toFixed(2)}² = ${(3*a*a).toFixed(4)}`,
+    xRange: [-2.5, 2.5], yRange: [-16, 16]
+  },
+  sinx: {
+    label: 'f(x) = sin x',
+    f: x => Math.sin(x),
+    df: x => Math.cos(x),
+    dfStr: a => `f'(a) = cos(${a.toFixed(2)}) = ${Math.cos(a).toFixed(4)}`,
+    xRange: [-Math.PI - 0.5, Math.PI + 0.5], yRange: [-1.6, 1.6]
+  },
+  ex: {
+    label: 'f(x) = eˣ',
+    f: x => Math.exp(x),
+    df: x => Math.exp(x),
+    dfStr: a => `f'(a) = e^${a.toFixed(2)} = ${Math.exp(a).toFixed(4)}`,
+    xRange: [-2.5, 2.5], yRange: [-0.5, 8]
+  }
+};
+
+let currentFn = 'x2';
+let derivA = 1.0, derivH = 2.0;
+
+const derivCanvas = document.getElementById('deriv-canvas');
+const dCtx = derivCanvas.getContext('2d');
+
+function toCanvas(x, y, xRange, yRange, W, H) {
+  const cx = ((x - xRange[0]) / (xRange[1] - xRange[0])) * W;
+  const cy = H - ((y - yRange[0]) / (yRange[1] - yRange[0])) * H;
+  return [cx, cy];
+}
+
+function drawDerivCanvas() {
+  const fn = FN_DEFS[currentFn];
+  const dpr = window.devicePixelRatio || 1;
+  const W = 448;
+  const H = 420;
+  derivCanvas.width = W * dpr;
+  derivCanvas.height = H * dpr;
+  dCtx.setTransform(1, 0, 0, 1, 0, 0);
+  dCtx.scale(dpr, dpr);
+  const xR = fn.xRange, yR = fn.yRange;
+  const to = (x, y) => toCanvas(x, y, xR, yR, W, H);
+
+  // Background
+  dCtx.fillStyle = '#ffffff';
+  dCtx.fillRect(0, 0, W, H);
+
+  // Grid
+  dCtx.strokeStyle = 'rgba(30,45,69,0.7)';
+  dCtx.lineWidth = 1;
+  for (let gx = Math.ceil(xR[0]); gx <= xR[1]; gx++) {
+    const [cx] = to(gx, 0);
+    dCtx.beginPath(); dCtx.moveTo(cx, 0); dCtx.lineTo(cx, H); dCtx.stroke();
+  }
+  for (let gy = Math.ceil(yR[0]); gy <= yR[1]; gy++) {
+    const [, cy] = to(0, gy);
+    dCtx.beginPath(); dCtx.moveTo(0, cy); dCtx.lineTo(W, cy); dCtx.stroke();
+  }
+
+  // Axes
+  dCtx.strokeStyle = 'rgba(100,116,139,0.6)';
+  dCtx.lineWidth = 1.5;
+  const [ax0] = to(0, yR[0]); const [ax1] = to(0, yR[1]);
+  dCtx.beginPath(); dCtx.moveTo(ax0, H); dCtx.lineTo(ax1, 0); dCtx.stroke();
+  const [ay0, ay1_] = to(xR[0], 0); const [ay1] = to(xR[1], 0);
+  const [, axisY] = to(0, 0);
+  dCtx.beginPath(); dCtx.moveTo(0, axisY); dCtx.lineTo(W, axisY); dCtx.stroke();
+
+  // Axis labels
+  dCtx.fillStyle = 'rgba(100,116,139,0.7)';
+  dCtx.font = '12px JetBrains Mono';
+  for (let gx = Math.ceil(xR[0]); gx <= xR[1]; gx++) {
+    if (gx === 0) continue;
+    const [cx, cy] = to(gx, 0);
+    dCtx.fillText(gx, cx - 6, Math.min(cy + 16, H - 4));
+  }
+
+  // Curve
+  dCtx.beginPath();
+  dCtx.strokeStyle = 'rgba(56,189,248,0.85)';
+  dCtx.lineWidth = 2.5;
+  let first = true;
+  for (let px = 0; px <= W; px++) {
+    const x = xR[0] + (px / W) * (xR[1] - xR[0]);
+    const y = fn.f(x);
+    const [cx, cy] = to(x, y);
+    if (first) { dCtx.moveTo(cx, cy); first = false; }
+    else dCtx.lineTo(cx, cy);
+  }
+  dCtx.stroke();
+
+  // Points P and Q
+  const fa = fn.f(derivA);
+  const fah = fn.f(derivA + derivH);
+  const [px, py] = to(derivA, fa);
+  const [qx, qy] = to(derivA + derivH, fah);
+
+  // Secant line (extended)
+  if (Math.abs(derivH) > 0.001) {
+    const secSlope = (fah - fa) / derivH;
+    const x1 = xR[0], x2 = xR[1];
+    const y1 = fa + secSlope * (x1 - derivA);
+    const y2 = fa + secSlope * (x2 - derivA);
+    const [sx1, sy1] = to(x1, y1);
+    const [sx2, sy2] = to(x2, y2);
+    const alpha = Math.max(0.2, 1 - Math.abs(derivH) / 4);
+    dCtx.beginPath();
+    dCtx.strokeStyle = `rgba(240,180,41,${0.4 + alpha * 0.5})`;
+    dCtx.lineWidth = 2;
+    dCtx.setLineDash([]);
+    dCtx.moveTo(sx1, sy1); dCtx.lineTo(sx2, sy2);
+    dCtx.stroke();
+  }
+
+  // Tangent line (h→0, always shown)
+  const tanSlope = fn.df(derivA);
+  {
+    const x1 = xR[0], x2 = xR[1];
+    const y1 = fa + tanSlope * (x1 - derivA);
+    const y2 = fa + tanSlope * (x2 - derivA);
+    const [tx1, ty1] = to(x1, y1);
+    const [tx2, ty2] = to(x2, y2);
+    const alpha = Math.max(0.15, 1 - Math.abs(derivH) * 0.5);
+    dCtx.beginPath();
+    dCtx.strokeStyle = `rgba(52,211,153,${Math.min(1, alpha + 0.3)})`;
+    dCtx.lineWidth = 2;
+    dCtx.setLineDash([6, 4]);
+    dCtx.moveTo(tx1, ty1); dCtx.lineTo(tx2, ty2);
+    dCtx.stroke();
+    dCtx.setLineDash([]);
+  }
+
+  // Vertical h segment
+  if (Math.abs(derivH) > 0.01) {
+    const [qx2] = to(derivA + derivH, fa);
+    dCtx.beginPath();
+    dCtx.strokeStyle = 'rgba(167,139,250,0.4)';
+    dCtx.lineWidth = 1;
+    dCtx.setLineDash([4, 4]);
+    dCtx.moveTo(qx2, py); dCtx.lineTo(qx, qy);
+    dCtx.stroke();
+    dCtx.setLineDash([]);
+    // h label
+    const midX = (qx2 + qx) / 2;
+    dCtx.fillStyle = 'rgba(167,139,250,0.8)';
+    dCtx.font = '11px JetBrains Mono';
+    dCtx.fillText(`h=${derivH.toFixed(2)}`, midX - 20, Math.min(qy + 16, H - 4));
+  }
+
+  // Point Q
+  if (Math.abs(derivH) > 0.01) {
+    dCtx.beginPath();
+    dCtx.arc(qx, qy, 6, 0, Math.PI * 2);
+    dCtx.fillStyle = 'rgba(167,139,250,1)';
+    dCtx.fill();
+    dCtx.strokeStyle = '#0d1420';
+    dCtx.lineWidth = 2;
+    dCtx.stroke();
+    // Q label
+    dCtx.fillStyle = '#a78bfa';
+    dCtx.font = 'bold 12px JetBrains Mono';
+    dCtx.fillText('Q', qx + 8, qy - 6);
+  }
+
+  // Point P (always on top)
+  dCtx.beginPath();
+  dCtx.arc(px, py, 7, 0, Math.PI * 2);
+  dCtx.fillStyle = 'rgba(56,189,248,1)';
+  dCtx.fill();
+  dCtx.strokeStyle = '#0d1420';
+  dCtx.lineWidth = 2;
+  dCtx.stroke();
+  dCtx.fillStyle = '#38bdf8';
+  dCtx.font = 'bold 12px JetBrains Mono';
+  dCtx.fillText('P', px + 8, py - 6);
+}
+
+function updateDerivStats() {
+  const fn = FN_DEFS[currentFn];
+  const fa = fn.f(derivA);
+  const fah = fn.f(derivA + derivH);
+  const secSlope = Math.abs(derivH) > 0.0001 ? (fah - fa) / derivH : fn.df(derivA);
+  const tanSlope = fn.df(derivA);
+
+  document.getElementById('a-display').textContent = derivA.toFixed(1);
+  document.getElementById('h-display').textContent = derivH.toFixed(2);
+  document.getElementById('stat-p').textContent = `(${derivA.toFixed(2)}, ${fa.toFixed(3)})`;
+  document.getElementById('stat-q').textContent = Math.abs(derivH) > 0.001
+    ? `(${(derivA + derivH).toFixed(2)}, ${fah.toFixed(3)})`
+    : 'P에 수렴 중...';
+  document.getElementById('stat-secant').textContent = secSlope.toFixed(4);
+  document.getElementById('stat-deriv').textContent = tanSlope.toFixed(4);
+
+  // Formula string
+  const el = document.getElementById('deriv-result-formula');
+  el.textContent = fn.dfStr(derivA);
+  el.classList.remove('animating');
+  void el.offsetWidth;
+  el.classList.add('animating');
+
+  // h bar
+  const absH = Math.abs(derivH);
+  const maxH = 4;
+  const pct = Math.min(100, (absH / maxH) * 100);
+  document.getElementById('h-bar').style.width = pct + '%';
+  document.getElementById('h-abs-val').textContent = absH.toFixed(3);
+
+  // Insight box
+  const ib = document.getElementById('insight-box');
+  const diff = Math.abs(secSlope - tanSlope);
+  if (absH < 0.15) {
+    ib.className = 'insight-box near-zero';
+    ib.innerHTML = `h ≈ 0 에 도달했습니다!<br>할선 기울기 <strong>${secSlope.toFixed(4)}</strong> ≈ 미분계수 <strong>${tanSlope.toFixed(4)}</strong><br>접선이 완성되었습니다 ✓`;
+  } else {
+    ib.className = 'insight-box';
+    ib.innerHTML = `슬라이더로 <strong>h를 0에 가깝게</strong> 움직여 보세요.<br>할선(두 점을 잇는 직선)의 기울기가 점점 <strong>접선의 기울기</strong>로 수렴합니다.`;
+  }
+}
+
+function updateDeriv() {
+  drawDerivCanvas();
+  updateDerivStats();
+}
+
+// Function buttons
+document.querySelectorAll('.fn-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.fn-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFn = btn.dataset.fn;
+    updateDeriv();
+  });
+});
+
+document.getElementById('slider-a').addEventListener('input', e => {
+  derivA = parseFloat(e.target.value);
+  updateDeriv();
+});
+document.getElementById('slider-h').addEventListener('input', e => {
+  derivH = parseFloat(e.target.value);
+  updateDeriv();
+});
+
+// Scroll nav
+const sections = [document.getElementById('section-limit'), document.getElementById('section-deriv')];
+const dots = [document.getElementById('dot-1'), document.getElementById('dot-2')];
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const idx = sections.indexOf(entry.target);
+      dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+    }
+  });
+}, { threshold: 0.4 });
+sections.forEach(s => observer.observe(s));
+
+// ── INIT ──
+window.addEventListener('DOMContentLoaded', () => {
+  const script = document.createElement('script');
+  script.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+  script.onload = () => { updateSeq(); };
+  document.head.appendChild(script);
+
+  updateDeriv();
+
+  window.addEventListener('resize', () => {
+    drawDerivCanvas();
+  });
+});
+</script>
+</body>
+</html>
